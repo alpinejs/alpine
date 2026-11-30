@@ -2,8 +2,10 @@ let safemap = new WeakMap()
 let globals = new Set()
 
 Object.getOwnPropertyNames(globalThis).forEach(key => {
-    // Prevent Chrome and Safari deprecation warning...
-    if (key === "styleMedia" || key === "sharedStorage") return
+    // Prevent browser deprecation warnings from reading these properties...
+    if (key === "styleMedia" || key === "sharedStorage"
+        || key === "fence" || key === "fullScreen" || key === "InstallTrigger"
+        || key === "onmozfullscreenchange" || key === "onmozfullscreenerror") return
 
     let value
 

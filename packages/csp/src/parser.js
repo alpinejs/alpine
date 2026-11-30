@@ -923,7 +923,7 @@ class Evaluator {
                             ? prop.key.name
                             : this.evaluate({ node: prop.key, scope, context, forceBindingRootScopeToFunctions });
                     const value = this.evaluate({ node: prop.value, scope, context, forceBindingRootScopeToFunctions });
-                    result[key] = value;
+                    Object.defineProperty(result, key, { value, enumerable: true, writable: true, configurable: true });
                 }
                 return result;
 

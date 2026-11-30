@@ -48,7 +48,7 @@ export function applyBindingsObject(el, obj, original) {
         if (staticAttributes.find(attr => attr.name === attribute.name)) {
             return {
                 name: `x-bind:${attribute.name}`,
-                value: `"${attribute.value}"`,
+                value: JSON.stringify(String(attribute.value)),
             }
         }
 

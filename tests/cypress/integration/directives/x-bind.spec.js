@@ -368,6 +368,19 @@ test('x-bind object syntax supports normal HTML attributes',
     }
 )
 
+test('x-bind object syntax binds normal HTML attribute values literally',
+    html`
+        <script>
+            window.userTitle = 'x" + ($el.dataset.ran = "yes") + "'
+        </script>
+        <span x-data="{ attrs: { title: window.userTitle } }" x-bind="attrs"></span>
+    `,
+    ({ get }) => {
+        get('span').should(haveAttribute('title', 'x" + ($el.dataset.ran = "yes") + "'))
+        get('span').should(notHaveAttribute('data-ran'))
+    }
+)
+
 test('x-bind object syntax supports normal HTML attributes mixed in with dynamic ones',
     html`
         <span x-data x-bind="{ 'x-bind:bob'() { return 'lob'; }, foo: 'bar', 'x-bind:bab'() { return 'lab' } }"></span>

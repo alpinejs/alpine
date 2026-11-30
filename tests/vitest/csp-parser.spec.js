@@ -292,6 +292,18 @@ describe('CSP Parser', () => {
             });
         });
 
+        it('should treat __proto__ keys as own properties', () => {
+            const literal = generateRuntimeFunction('{ "__proto__": { polluted: true } }')();
+            expect(Object.getPrototypeOf(literal)).toBe(Object.prototype);
+            expect(Object.prototype.hasOwnProperty.call(literal, '__proto__')).toBe(true);
+            expect(literal.__proto__).toEqual({ polluted: true });
+
+            const scope = { key: '__proto__' };
+            const computed = generateRuntimeFunction('{ [key]: { polluted: true } }')({ scope });
+            expect(Object.getPrototypeOf(computed)).toBe(Object.prototype);
+            expect(Object.prototype.hasOwnProperty.call(computed, '__proto__')).toBe(true);
+        });
+
         it('should parse objects with variable values', () => {
             const scope = { value: 'test', num: 100 };
             expect(generateRuntimeFunction('{ prop: value, count: num }')({ scope })).toEqual({

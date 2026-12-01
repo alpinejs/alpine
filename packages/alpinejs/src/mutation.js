@@ -66,6 +66,14 @@ export function stopObservingMutations() {
 
 let queuedMutations = []
 
+function flushQueuedMutations() {
+    let index = 0
+    while (index < queuedMutations.length) {
+        queuedMutations[index++]()
+    }
+    queuedMutations.length = 0
+}
+
 export function flushObserver() {
     let records = observer.takeRecords()
 
@@ -79,7 +87,7 @@ export function flushObserver() {
         // all mutations in one batch at the end of everything...
         if (queuedMutations.length === queueLengthWhenTriggered) {
             // Now Alpine can process all the mutations...
-            while (queuedMutations.length > 0) queuedMutations.shift()()
+            flushQueuedMutations()
         }
     })
 }
@@ -88,7 +96,7 @@ export function flushPendingMutations() {
     // Deliver everything synchronously: batches already queued by
     // flushObserver, plus whatever the observer has seen but not
     // yet handed over...
-    while (queuedMutations.length > 0) queuedMutations.shift()()
+    flushQueuedMutations()
 
     let records = observer.takeRecords()
 

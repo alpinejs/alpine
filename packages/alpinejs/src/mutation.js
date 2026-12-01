@@ -122,6 +122,10 @@ export function flushAndStopDeferringMutations() {
     deferredMutations = []
 }
 
+function hasInitializedDescendant(node) {
+    return Array.from(node.querySelectorAll('*')).some(el => el._x_marker)
+}
+
 function onMutate(mutations) {
     if (isCollecting) {
         deferredMutations = deferredMutations.concat(mutations)
@@ -141,8 +145,9 @@ function onMutate(mutations) {
             mutations[i].removedNodes.forEach(node => {
                 if (node.nodeType !== 1) return
 
-                // No need to process removed nodes that haven't been initialized by Alpine...
-                if (! node._x_marker) return
+                // Skip nodes that Alpine never touched, but a plain wrapper can still
+                // contain components that need their listeners and effects torn down.
+                if (! node._x_marker && (! hasInitializedDescendant(node) || node._x_ignoreRemoval)) return
 
                 removedNodes.add(node)
             })

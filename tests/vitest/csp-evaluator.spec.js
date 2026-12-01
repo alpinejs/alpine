@@ -445,4 +445,46 @@ describe('DOM access restrictions', () => {
 
         expect(cspRawEvaluator(element, "list.append('a')", { scope })).toBe(1)
     });
+
+    it('computed keys are normalized before they are checked', () => {
+        let element = { parentNode: null, _x_dataStack: [] }
+        let scope = { item: new (class Item {})() }
+
+        expect(() => cspRawEvaluator(element, "item[['constructor']]", { scope })).toThrow('prohibited')
+    });
+
+    it('identifiers are checked', () => {
+        let element = { parentNode: null, _x_dataStack: [] }
+
+        expect(() => cspRawEvaluator(element, '__proto__', { scope: {} })).toThrow('prohibited')
+    });
+
+    it('called functions are checked', () => {
+        let element = { parentNode: null, _x_dataStack: [] }
+        let scope = { o: { f: Function } }
+
+        expect(() => cspRawEvaluator(element, "o.f('')", { scope })).toThrow('prohibited')
+    });
+
+    it('more element methods are restricted', () => {
+        let element = { parentNode: null, _x_dataStack: [] }
+        let scope = { $el: domEl() }
+
+        for (let method of ['setHTML', 'setHTMLUnsafe', '__lookupGetter__', '__lookupSetter__']) {
+            expect(() => cspRawEvaluator(element, `$el.${method}`, { scope })).toThrow('prohibited')
+        }
+    });
+
+    it('ordinary computed keys still work', () => {
+        let element = { parentNode: null, _x_dataStack: [] }
+        let scope = { items: ['a', 'b'], map: { x: 1, 2: 'two' }, key: 'x', n: 2 }
+
+        expect(cspRawEvaluator(element, 'items[1]', { scope })).toBe('b')
+        expect(cspRawEvaluator(element, 'map[key]', { scope })).toBe(1)
+        expect(cspRawEvaluator(element, 'map[n]', { scope })).toBe('two')
+        expect(cspRawEvaluator(element, "items[0] = 'z'", { scope })).toBe('z')
+        expect(cspRawEvaluator(element, 'map[key]++', { scope })).toBe(1)
+        expect(scope.map.x).toBe(2)
+        expect(cspRawEvaluator(element, "{ [key]: 1 }", { scope })).toEqual({ x: 1 })
+    });
 });

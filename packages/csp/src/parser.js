@@ -17,6 +17,19 @@ Object.getOwnPropertyNames(globalThis).forEach(key => {
     globals.add(value)
 })
 
+const dangerousKeywords = new Set([
+    'constructor', 'prototype', '__proto__',
+    '__defineGetter__', '__defineSetter__',
+    '__lookupGetter__', '__lookupSetter__',
+    'setHTML', 'setHTMLUnsafe',
+    'insertAdjacentHTML', 'insertAdjacentElement', 'insertAdjacentText',
+    'setAttribute', 'setAttributeNS',
+    'setAttributeNode', 'setAttributeNodeNS',
+    'createElement', 'createElementNS',
+    'createDocumentFragment', 'createContextualFragment',
+    'appendChild', 'insertBefore', 'replaceChild',
+])
+
 class Token {
     constructor(type, value, start, end) {
         this.type = type;
@@ -702,6 +715,8 @@ class Evaluator {
                 return node.value;
 
             case 'Identifier':
+                this.checkForDangerousKeywords(node.name)
+
                 if (node.name in scope) {
                     const value = scope[node.name];
 
@@ -731,7 +746,7 @@ class Evaluator {
                     property = node.property.name;
                 }
 
-                this.checkForDangerousKeywords(property)
+                property = this.checkForDangerousKeywords(property)
 
                 let memberValue = object[property];
 
@@ -764,12 +779,14 @@ class Evaluator {
                         prop = node.callee.property.name
                     }
 
-                    this.checkForDangerousKeywords(prop)
+                    prop = this.checkForDangerousKeywords(prop)
 
                     let func = obj[prop];
                     if (typeof func !== 'function') {
                         throw new Error('Value is not a function');
                     }
+
+                    this.checkForDangerousValues(func)
 
                     // For member expressions, always use the object as the 'this' context
                     returnValue = func.apply(obj, args);
@@ -777,6 +794,8 @@ class Evaluator {
                     // For direct function calls (identifiers), get the original function and apply context
                     if (node.callee.type === 'Identifier') {
                         const name = node.callee.name;
+
+                        this.checkForDangerousKeywords(name)
 
                         let func;
                         if (name in scope) {
@@ -789,6 +808,8 @@ class Evaluator {
                             throw new Error('Value is not a function');
                         }
 
+                        this.checkForDangerousValues(func)
+
                         // For direct calls, use provided context or the scope
                         const thisContext = context !== null ? context : scope;
                         returnValue = func.apply(thisContext, args);
@@ -798,6 +819,8 @@ class Evaluator {
                         if (typeof callee !== 'function') {
                             throw new Error('Value is not a function');
                         }
+
+                        this.checkForDangerousValues(callee)
 
                         // For other expressions, use provided context
                         returnValue = callee.apply(context, args);
@@ -821,6 +844,7 @@ class Evaluator {
             case 'UpdateExpression':
                 if (node.argument.type === 'Identifier') {
                     const name = node.argument.name;
+                    this.checkForDangerousKeywords(name);
                     if (!(name in scope)) {
                         throw new Error(`Undefined variable: ${name}`);
                     }
@@ -835,13 +859,13 @@ class Evaluator {
                     return node.prefix ? scope[name] : oldValue;
                 } else if (node.argument.type === 'MemberExpression') {
                     const obj = this.evaluate({ node: node.argument.object, scope, context, forceBindingRootScopeToFunctions });
-                    const prop = node.argument.computed
+                    let prop = node.argument.computed
                         ? this.evaluate({ node: node.argument.property, scope, context, forceBindingRootScopeToFunctions })
                         : node.argument.property.name;
                     if (this.isDOMObject(obj)) {
                         throw new Error('Property assignments on DOM objects are prohibited in the CSP build');
                     }
-                    this.checkForDangerousKeywords(prop);
+                    prop = this.checkForDangerousKeywords(prop);
 
                     const oldValue = obj[prop];
                     if (node.operator === '++') {
@@ -894,17 +918,18 @@ class Evaluator {
                 const value = this.evaluate({ node: node.right, scope, context, forceBindingRootScopeToFunctions });
 
                 if (node.left.type === 'Identifier') {
+                    this.checkForDangerousKeywords(node.left.name);
                     scope[node.left.name] = value;
                     return value;
                 } else if (node.left.type === 'MemberExpression') {
                     const obj = this.evaluate({ node: node.left.object, scope, context, forceBindingRootScopeToFunctions });
-                    const prop = node.left.computed
+                    let prop = node.left.computed
                         ? this.evaluate({ node: node.left.property, scope, context, forceBindingRootScopeToFunctions })
                         : node.left.property.name;
                     if (this.isDOMObject(obj)) {
                         throw new Error('Property assignments on DOM objects are prohibited in the CSP build');
                     }
-                    this.checkForDangerousKeywords(prop);
+                    prop = this.checkForDangerousKeywords(prop);
 
                     obj[prop] = value;
                     return value;
@@ -946,21 +971,16 @@ class Evaluator {
         return false
     }
 
+    // Returns the key as the property access will see it, so callers check and
+    // use the same value.
     checkForDangerousKeywords(keyword) {
-        let blacklist = [
-            'constructor', 'prototype', '__proto__',
-            '__defineGetter__', '__defineSetter__',
-            'insertAdjacentHTML', 'insertAdjacentElement', 'insertAdjacentText',
-            'setAttribute', 'setAttributeNS',
-            'setAttributeNode', 'setAttributeNodeNS',
-            'createElement', 'createElementNS',
-            'createDocumentFragment', 'createContextualFragment',
-            'appendChild', 'insertBefore', 'replaceChild',
-        ]
+        if (typeof keyword !== 'symbol') keyword = String(keyword)
 
-        if (blacklist.includes(keyword)) {
+        if (dangerousKeywords.has(keyword)) {
             throw new Error(`Accessing "${keyword}" is prohibited in the CSP build`)
         }
+
+        return keyword
     }
 
     checkForDangerousValues(prop) {

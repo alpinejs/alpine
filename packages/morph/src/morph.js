@@ -142,6 +142,9 @@ function createMorphContext(options = {}) {
 
         if (shouldSkip(context.adding, toCloned)) return
 
+        // The replaced tree is kept as-is so a reference to it stays reactive...
+        from._x_ignoreRemoval = true
+
         from.replaceWith(toCloned)
 
         context.removed(from)

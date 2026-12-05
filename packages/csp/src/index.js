@@ -13,7 +13,7 @@ import Alpine from 'alpinejs/src/alpine'
  * The Evaluator
  * -------------------------------------------------------
  *
- * By default, Alpine's evaluator "eval"-like utilties to
+ * By default, Alpine's evaluator "eval"-like utilities to
  * interpret strings as runtime JS. We're going to use
  * a more CSP-friendly evaluator for this instead.
  */

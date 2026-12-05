@@ -46,7 +46,7 @@ function loop(templateEl, iteratorNames, evaluateItems, evaluateKey) {
     evaluateItems(items => {
         // Prepare yourself. There's a lot going on here. Take heart,
         // every bit of complexity in this function was added for
-        // the purpose of making Alpine fast with large datas.
+        // the purpose of making Alpine fast with large data.
 
         // Support number literals. Ex: x-for="i in 100"
         if (isNumeric(items))

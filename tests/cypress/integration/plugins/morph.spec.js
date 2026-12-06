@@ -1258,7 +1258,7 @@ test('morph transaction refreshes reused keyed-range scopes before child effects
 
         get('span').should(haveTexts(texts(25)))
 
-        get('#root').then(async ([el]) => {
+        get('div#root').then(async ([el]) => {
             // A server morph contains the x-for template, not Alpine's
             // client-created loop clones.
             let toHtml = `<div id="root">

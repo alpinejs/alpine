@@ -122,6 +122,20 @@ export function flushAndStopDeferringMutations() {
     deferredMutations = []
 }
 
+function hasInitializedDescendant(node) {
+    let child = node.firstElementChild
+
+    while (child) {
+        if (child._x_marker) return true
+
+        if (hasInitializedDescendant(child)) return true
+
+        child = child.nextElementSibling
+    }
+
+    return false
+}
+
 function onMutate(mutations) {
     if (isCollecting) {
         deferredMutations = deferredMutations.concat(mutations)
@@ -142,7 +156,7 @@ function onMutate(mutations) {
                 if (node.nodeType !== 1) return
 
                 // No need to process removed nodes that haven't been initialized by Alpine...
-                if (! node._x_marker) return
+                if (! node._x_marker && ! hasInitializedDescendant(node)) return
 
                 removedNodes.add(node)
             })

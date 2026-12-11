@@ -2,6 +2,7 @@ import { startObservingMutations, onAttributesAdded, onElAdded, onElRemoved, cle
 import { deferHandlingDirectives, directiveExists, directives } from "./directives"
 import { queueAttributesForDeferredTree } from "./deferInit"
 import { dispatch } from './utils/dispatch'
+import { getAttributes } from './utils/attributes'
 import { walk } from "./utils/walk"
 import { warn } from './utils/warn'
 
@@ -105,7 +106,7 @@ export function initTree(el, walker = walk, intercept = () => {}) {
 
             initInterceptors.forEach(i => i(el, skip))
 
-            directives(el, el.attributes).forEach(handle => handle())
+            directives(el, getAttributes(el)).forEach(handle => handle())
 
             // Add a marker to the element so we can tell if it's been initialized...
             // This is important so that we can prevent double-initialization of

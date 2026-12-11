@@ -95,7 +95,7 @@ function bindAttributeAndProperty(el, name, value) {
 }
 
 function bindAttribute(el, name, value) {
-    if ([null, undefined, false].includes(value) && attributeShouldntBePreservedIfFalsy(name)) {
+    if (value === null || ([undefined, false].includes(value) && attributeShouldntBePreservedIfFalsy(name))) {
         el.removeAttribute(name)
     } else {
         if (isBooleanAttr(name)) value = name

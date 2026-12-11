@@ -1387,3 +1387,29 @@ test('morphing does not re-apply x-cloak to an already initialized element',
         cy.window().its('heightsDuringMorph').should('have.length.greaterThan', 0).and('not.include', 0)
     },
 )
+
+test('morph patches attributes on a form containing a control named attributes',
+    [html`
+        <form class="before" data-remove="yes">
+            <select name="attributes">
+                <option value="1">One</option>
+            </select>
+        </form>
+    `],
+    ({ get }, reload, window) => {
+        get('form').then(([el]) => {
+            window.Alpine.morph(el, html`
+                <form class="after" data-added="yes">
+                    <select name="attributes">
+                        <option value="1">One</option>
+                    </select>
+                </form>
+            `)
+        })
+
+        get('form').should(haveAttribute('class', 'after'))
+        get('form').should(notHaveAttribute('data-remove'))
+        get('form').should(haveAttribute('data-added', 'yes'))
+        get('select').should(haveAttribute('name', 'attributes'))
+    }
+)

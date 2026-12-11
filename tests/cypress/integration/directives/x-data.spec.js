@@ -237,3 +237,22 @@ test('removing and later re-adding x-data creates a new reactive object',
         })
     },
 )
+
+test('x-data initializes on a form containing a control named attributes',
+    html`
+        <form x-data="{ active: true, message: 'ready' }">
+            <select name="attributes">
+                <option value="1">One</option>
+                <option value="2">Two</option>
+            </select>
+            <span x-show="active" x-text="message"></span>
+            <button type="button" @click="message = 'updated'">Update</button>
+        </form>
+    `,
+    ({ get }) => {
+        get('span').should('be.visible')
+        get('span').should(haveText('ready'))
+        get('button').click()
+        get('span').should(haveText('updated'))
+    }
+)

@@ -326,6 +326,23 @@ test('.once modifier',
     }
 )
 
+test('.once modifier removes the listener before a nested dispatch',
+    html`
+        <div x-data="{ count: 0 }"
+             @ping.once="count++; if (count === 1) $dispatch('ping')">
+            <button @click="$dispatch('ping')"></button>
+            <span x-text="count"></span>
+        </div>
+    `,
+    ({ get }) => {
+        get('span').should(haveText('0'))
+        get('button').click()
+        get('span').should(haveText('1'))
+        get('button').click()
+        get('span').should(haveText('1'))
+    }
+)
+
 test('.once modifier with @keyup',
     html`
         <div x-data="{ count: 0 }">

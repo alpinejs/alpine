@@ -32,9 +32,9 @@ export default function on (el, event, modifiers, callback) {
 
     if (modifiers.includes("once")) {
         handler = wrapHandler(handler, (next, e) => {
-            next(e);
-
             listenerTarget.removeEventListener(event, handler, options);
+
+            next(e);
         });
     }
 

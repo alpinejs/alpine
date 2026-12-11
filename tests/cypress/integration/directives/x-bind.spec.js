@@ -71,6 +71,22 @@ test('aria-pressed/checked/expanded/selected attribute boolean values are cast t
     }
 )
 
+test('ARIA boolean attributes are removed when their binding becomes null',
+    html`
+        <div x-data="{ value: false }">
+            <button @click="value = null" :aria-pressed="value" :aria-checked="value"
+                :aria-expanded="value" :aria-selected="value">Clear state</button>
+        </div>
+    `,
+    ({ get }) => {
+        const attributes = ['aria-pressed', 'aria-checked', 'aria-expanded', 'aria-selected']
+
+        attributes.forEach(name => get('button').should(haveAttribute(name, 'false')))
+        get('button').click()
+        attributes.forEach(name => get('button').should(notHaveAttribute(name)))
+    }
+)
+
 test('non-boolean attributes set to null/undefined/false are removed from the element',
     html`
         <div x-data="{}">

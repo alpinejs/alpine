@@ -167,8 +167,8 @@ function createMorphContext(options = {}) {
             return
         }
 
-        let domAttributes = Array.from(from.attributes)
-        let toAttributes = Array.from(to.attributes)
+        let domAttributes = Array.from(getAttributes(from))
+        let toAttributes = Array.from(getAttributes(to))
 
         for (let i = domAttributes.length - 1; i >= 0; i--) {
             let name = domAttributes[i].name;
@@ -569,6 +569,18 @@ function monkeyPatchDomSetAttributeToAllowAtSymbols() {
 
         this.setAttributeNode(attr)
     }
+}
+
+let attributesGetter
+
+function getAttributes(el) {
+    if (! attributesGetter) {
+        attributesGetter = Object.getOwnPropertyDescriptor(Element.prototype, 'attributes').get
+    }
+
+    // A form control named "attributes" shadows the form element's native
+    // attributes property, so read it through Element.prototype instead...
+    return attributesGetter.call(el)
 }
 
 function seedingMatchingId(to, from) {

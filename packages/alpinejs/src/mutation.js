@@ -66,6 +66,19 @@ export function stopObservingMutations() {
 
 let queuedMutations = []
 
+// Draining with `shift()` is quadratic once the queue is large: each shift
+// copies the remaining entries down. Swap the array out and iterate instead,
+// so a bulk update (e.g. a large x-for) stays linear. Callbacks that queue
+// more work during the drain still run before we return — they land in the
+// freshly emptied array and the outer loop picks them up.
+function drainQueuedMutations() {
+    while (queuedMutations.length > 0) {
+        let batch = queuedMutations
+        queuedMutations = []
+        for (let i = 0; i < batch.length; i++) batch[i]()
+    }
+}
+
 export function flushObserver() {
     let records = observer.takeRecords()
 
@@ -79,7 +92,7 @@ export function flushObserver() {
         // all mutations in one batch at the end of everything...
         if (queuedMutations.length === queueLengthWhenTriggered) {
             // Now Alpine can process all the mutations...
-            while (queuedMutations.length > 0) queuedMutations.shift()()
+            drainQueuedMutations()
         }
     })
 }
@@ -88,7 +101,7 @@ export function flushPendingMutations() {
     // Deliver everything synchronously: batches already queued by
     // flushObserver, plus whatever the observer has seen but not
     // yet handed over...
-    while (queuedMutations.length > 0) queuedMutations.shift()()
+    drainQueuedMutations()
 
     let records = observer.takeRecords()
 

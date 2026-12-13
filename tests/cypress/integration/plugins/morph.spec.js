@@ -169,6 +169,40 @@ test('morphing teleports does not leak detached teleport clones',
     },
 )
 
+test('morphing x-sort lists does not create sortables on the detached copies',
+    [html`
+        <div x-data id="a">
+            <ul x-sort>
+                <li x-sort:item="1">foo</li>
+                <li x-sort:item="2">bar</li>
+            </ul>
+        </div>
+    `],
+    ({ get }, reload, window, document) => {
+        let toHtml = document.querySelector('div#a').outerHTML
+        let hasSortable = el => Object.keys(el).some(key => key.startsWith('Sortable'))
+
+        get('div#a').then(([el]) => {
+            let copies = []
+
+            for (let i = 0; i < 5; i++) {
+                window.Alpine.morph(el, toHtml, {
+                    updating(from, to) {
+                        if (to.tagName === 'UL') copies.push(to)
+                    },
+                })
+            }
+
+            cy.wrap(copies.length).should('equal', 5)
+            cy.wrap(copies.filter(hasSortable).length).should('equal', 0)
+        })
+
+        get('ul').then(([ul]) => {
+            cy.wrap(hasSortable(ul)).should('equal', true)
+        })
+    },
+)
+
 test('can morph teleports in different places with IDs',
     [html`
         <div x-data="{ count: 1 }" id="a">

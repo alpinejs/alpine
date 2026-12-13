@@ -2,8 +2,12 @@ import Sortable from 'sortablejs'
 import { walk } from '../../alpinejs/src/utils/walk'
 
 export default function (Alpine) {
-    Alpine.directive('sort', (el, { value, modifiers, expression }, { effect, evaluate, cleanup }) => {
+    Alpine.directive('sort', Alpine.skipDuringClone((el, { value, modifiers, expression }, { effect, evaluate, cleanup }) => {
         if (value === 'config') {
+            return // This will get handled by the main directive...
+        }
+
+        if (value === 'ignore') {
             return // This will get handled by the main directive...
         }
 
@@ -42,7 +46,7 @@ export default function (Alpine) {
         })
 
         cleanup(() => sortable.destroy())
-    })
+    }))
 }
 
 function generateSortHandler(expression, evaluate) {

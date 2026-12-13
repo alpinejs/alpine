@@ -252,6 +252,23 @@ test('does not throw when a sort item contains a template inside an SVG',
     },
 )
 
+test('x-sort:ignore does not create a sortable of its own',
+    [html`
+        <div x-data>
+            <ul x-sort>
+                <li x-sort:item="1">foo <button x-sort:ignore>menu</button></li>
+                <li x-sort:item="2">bar</li>
+            </ul>
+        </div>
+    `],
+    ({ get }) => {
+        let hasSortable = el => Object.keys(el).some(key => key.startsWith('Sortable'))
+
+        get('ul').then(([ul]) => cy.wrap(hasSortable(ul)).should('equal', true))
+        get('button').then(([button]) => cy.wrap(hasSortable(button)).should('equal', false))
+    },
+)
+
 test.skip('works with Livewire morphing',
     [html`
         <div x-data>

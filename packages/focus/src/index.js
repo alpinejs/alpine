@@ -101,6 +101,8 @@ export default function (Alpine) {
             let evaluator = evaluateLater(expression)
 
             let oldValue = false
+            let isActive = false
+            let activateTimeout
 
             let options = {
                 escapeDeactivates: false,
@@ -121,6 +123,8 @@ export default function (Alpine) {
             if (modifiers.includes('inert')) {
                 options.onPostActivate = () => {
                     Alpine.nextTick(() => {
+                        if (! isActive || ! el.isConnected) return
+
                         undoInert = setInert(el);
                     });
                 }
@@ -131,6 +135,9 @@ export default function (Alpine) {
             let undoDisableScrolling = () => {}
 
             const releaseFocus = () => {
+                clearTimeout(activateTimeout)
+                isActive = false
+
                 undoInert()
                 undoInert = () => {}
 
@@ -150,7 +157,8 @@ export default function (Alpine) {
                     if (modifiers.includes('noscroll')) undoDisableScrolling = disableScrolling()
 
                     // Activate the trap after a generous tick. (Needed to play nice with transitions...)
-                    setTimeout(() => {
+                    activateTimeout = setTimeout(() => {
+                        isActive = true
                         trap.activate()
                     }, 15)
                 }

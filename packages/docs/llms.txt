@@ -1,0 +1,76 @@
+# Alpine.js
+
+> A rugged, minimal framework for composing behavior directly in your markup. Alpine is used through `x-` attributes (directives), `$` properties (magics), and the global `Alpine` object (globals).
+
+The Markdown source of every page below lives in https://github.com/alpinejs/alpine/tree/main/packages/docs/src/en
+
+## Start Here
+
+- [Start Here](https://alpinejs.dev/start-here): Tutorial that builds a counter, a dropdown, and a search input to introduce Alpine's basics.
+- [Upgrade From V2](https://alpinejs.dev/upgrade-guide): Breaking changes when upgrading from Alpine V2 to V3.
+
+## Essentials
+
+- [Installation](https://alpinejs.dev/essentials/installation): Include Alpine from a `<script>` tag or import it as a module.
+- [State](https://alpinejs.dev/essentials/state): State (JavaScript data that Alpine watches for changes) is at the core of everything you do in Alpine.
+- [Templating](https://alpinejs.dev/essentials/templating): Render text, HTML, attributes, conditionals and loops from component state.
+- [Events](https://alpinejs.dev/essentials/events): Alpine makes it simple to listen for browser events and react to them.
+- [Lifecycle](https://alpinejs.dev/essentials/lifecycle): Hooking into element initialization, state changes, and Alpine initialization (`alpine:init`, `alpine:initialized`).
+
+## Directives
+
+- [x-data](https://alpinejs.dev/directives/data): Declare a component and its reactive data; everything in Alpine starts here.
+- [x-init](https://alpinejs.dev/directives/init): The `x-init` directive allows you to hook into the initialization phase of any element in Alpine.
+- [x-show](https://alpinejs.dev/directives/show): Show or hide an element by toggling its CSS `display`, based on an expression.
+- [x-bind](https://alpinejs.dev/directives/bind): `x-bind` allows you to set HTML attributes on elements based on the result of JavaScript expressions.
+- [x-on](https://alpinejs.dev/directives/on): `x-on` allows you to easily run code on dispatched DOM events.
+- [x-text](https://alpinejs.dev/directives/text): `x-text` sets the text content of an element to the result of a given expression.
+- [x-html](https://alpinejs.dev/directives/html): `x-html` sets the "innerHTML" property of an element to the result of a given expression.
+- [x-model](https://alpinejs.dev/directives/model): `x-model` allows you to bind the value of an input element to Alpine data.
+- [x-modelable](https://alpinejs.dev/directives/modelable): `x-modelable` allows you to expose Alpine state as the target of the `x-model` directive.
+- [x-for](https://alpinejs.dev/directives/for): Alpine's `x-for` directive allows you to create DOM elements by iterating through a list.
+- [x-transition](https://alpinejs.dev/directives/transition): Apply enter and leave transitions when an element is shown or hidden.
+- [x-effect](https://alpinejs.dev/directives/effect): `x-effect` is a useful directive for re-evaluating an expression when one of its dependencies change.
+- [x-ignore](https://alpinejs.dev/directives/ignore): `x-ignore` prevents Alpine from initializing a specific section of your HTML.
+- [x-ref](https://alpinejs.dev/directives/ref): `x-ref` in combination with `$refs` is a useful utility for easily accessing DOM elements directly.
+- [x-cloak](https://alpinejs.dev/directives/cloak): `x-cloak` hides the element it's attached to until Alpine is fully loaded on the page.
+- [x-teleport](https://alpinejs.dev/directives/teleport): Send Alpine templates to other parts of the DOM
+- [x-if](https://alpinejs.dev/directives/if): Add or remove an element from the DOM based on an expression (used on a `<template>` tag); unlike `x-show`, it does not just hide it.
+- [x-id](https://alpinejs.dev/directives/id): `x-id` allows you to declare a new "scope" for any new IDs generated using `$id()`.
+
+## Magics
+
+- [$el](https://alpinejs.dev/magics/el): `$el` is a magic property that can be used to retrieve the current DOM node.
+- [$refs](https://alpinejs.dev/magics/refs): `$refs` is a magic property that can be used to retrieve DOM elements marked with `x-ref` inside the component.
+- [$store](https://alpinejs.dev/magics/store): You can use `$store` to conveniently access global Alpine stores registered using `Alpine.store(...)`.
+- [$watch](https://alpinejs.dev/magics/watch): You can "watch" a component property using the `$watch` magic method.
+- [$dispatch](https://alpinejs.dev/magics/dispatch): `$dispatch` is a helpful shortcut for dispatching browser events.
+- [$nextTick](https://alpinejs.dev/magics/nextTick): `$nextTick` is a magic property that allows you to only execute a given expression AFTER Alpine has made its reactive DOM updates.
+- [$root](https://alpinejs.dev/magics/root): `$root` is a magic property that can be used to retrieve the root element of any Alpine component.
+- [$data](https://alpinejs.dev/magics/data): `$data` is a magic property that gives you access to the current Alpine data scope (generally provided by `x-data`).
+- [$id](https://alpinejs.dev/magics/id): `$id` is a magic property that can be used to generate an element's ID and ensure that it won't conflict with other IDs of the same name on the same page.
+
+## Globals
+
+- [Alpine.data()](https://alpinejs.dev/globals/alpine-data): `Alpine.data(...)` provides a way to re-use `x-data` contexts within your application.
+- [Alpine.store()](https://alpinejs.dev/globals/alpine-store): Alpine offers global state management through the `Alpine.store()` API.
+- [Alpine.bind()](https://alpinejs.dev/globals/alpine-bind): `Alpine.bind(...)` provides a way to re-use `x-bind` objects within your application.
+
+## Plugins
+
+- [Mask](https://alpinejs.dev/plugins/mask): Automatically format text fields as users type
+- [Intersect](https://alpinejs.dev/plugins/intersect): An Alpine convenience wrapper for Intersection Observer that allows you to easily react when an element enters the viewport.
+- [Resize](https://alpinejs.dev/plugins/resize): An Alpine convenience wrapper for the Resize Observer API that allows you to easily react when an element is resized.
+- [Persist](https://alpinejs.dev/plugins/persist): Easily persist data across page loads using localStorage
+- [Focus](https://alpinejs.dev/plugins/focus): Easily manage focus within the page
+- [Collapse](https://alpinejs.dev/plugins/collapse): Collapse and expand elements with robust animations
+- [Anchor](https://alpinejs.dev/plugins/anchor): Anchor an element's positioning to another element on the page
+- [Morph](https://alpinejs.dev/plugins/morph): Morph an element into the provided HTML
+- [Sort](https://alpinejs.dev/plugins/sort): Easily re-order elements by dragging them with your mouse
+
+## Advanced
+
+- [CSP](https://alpinejs.dev/advanced/csp): The CSP build (`@alpinejs/csp`) for pages whose Content Security Policy forbids `unsafe-eval`.
+- [Reactivity](https://alpinejs.dev/advanced/reactivity): How Alpine's reactivity works, and its `Alpine.reactive()` and `Alpine.effect()` primitives.
+- [Extending](https://alpinejs.dev/advanced/extending): Register custom directives, magics and plugins.
+- [Async](https://alpinejs.dev/advanced/async): Alpine is built to support asynchronous functions in most places it supports standard ones.

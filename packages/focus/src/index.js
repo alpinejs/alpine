@@ -129,8 +129,12 @@ export default function (Alpine) {
             let trap = createFocusTrap(el, options)
 
             let undoDisableScrolling = () => {}
+            let cancelPendingActivation = () => {}
 
             const releaseFocus = () => {
+                cancelPendingActivation()
+                cancelPendingActivation = () => {}
+
                 undoInert()
                 undoInert = () => {}
 
@@ -142,6 +146,51 @@ export default function (Alpine) {
                 })
             }
 
+            const activateFocus = () => {
+                cancelPendingActivation()
+
+                let cancelled = false
+                let cancelScheduled = () => {}
+                let attempts = 0
+                const maxAttempts = 10
+
+                cancelPendingActivation = () => {
+                    cancelled = true
+                    cancelScheduled()
+                }
+
+                const schedule = (callback) => {
+                    if (document.visibilityState === 'visible' && typeof requestAnimationFrame === 'function') {
+                        let id = requestAnimationFrame(callback)
+                        cancelScheduled = () => cancelAnimationFrame(id)
+                    } else {
+                        let id = setTimeout(callback, 15)
+                        cancelScheduled = () => clearTimeout(id)
+                    }
+                }
+
+                const tryActivate = () => {
+                    if (cancelled || ! el.isConnected) return
+
+                    if (isHidden(el) && attempts < maxAttempts) {
+                        attempts++
+                        schedule(tryActivate)
+                        return
+                    }
+
+                    cancelPendingActivation = () => {}
+                    trap.activate()
+                }
+
+                // Queue after the current effect flush so x-show / x-transition
+                // schedule their reveal frame before we check visibility.
+                queueMicrotask(() => {
+                    if (cancelled || ! el.isConnected) return
+
+                    schedule(tryActivate)
+                })
+            }
+
             effect(() => evaluator(value => {
                 if (oldValue === value) return
 
@@ -149,10 +198,8 @@ export default function (Alpine) {
                 if (value && ! oldValue) {
                     if (modifiers.includes('noscroll')) undoDisableScrolling = disableScrolling()
 
-                    // Activate the trap after a generous tick. (Needed to play nice with transitions...)
-                    setTimeout(() => {
-                        trap.activate()
-                    }, 15)
+                    // Activate the trap once the element is revealed (plays nice with x-show & transitions).
+                    activateFocus()
                 }
 
                 // Stop trapping.
@@ -172,6 +219,26 @@ export default function (Alpine) {
             if (modifiers.includes('inert') && evaluate(expression)) setInert(el)
         },
     ))
+}
+
+function isHidden(el) {
+    let elStyle = window.getComputedStyle(el)
+
+    if (elStyle.visibility === 'hidden' || elStyle.visibility === 'collapse') return true
+
+    let current = el
+
+    while (current && current !== document.documentElement) {
+        if (current._x_isShown === false) return true
+
+        let style = current === el ? elStyle : window.getComputedStyle(current)
+
+        if (style.display === 'none' || style.contentVisibility === 'hidden') return true
+
+        current = current.parentElement || (current.parentNode && current.parentNode.nodeType === 11 ? current.parentNode.host : null)
+    }
+
+    return false
 }
 
 function setInert(el) {

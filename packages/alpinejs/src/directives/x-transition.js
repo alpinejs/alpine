@@ -131,34 +131,58 @@ window.Element.prototype._x_toggleAndCascadeWithTransitions = function (el, valu
     // it keeps running in background. setTimeout has a lower priority in the
     // event loop so it would skip nested transitions but when the tab is
     // hidden, it's not relevant.
-    const nextTick = document.visibilityState === 'visible' ? requestAnimationFrame : setTimeout;
-    let clickAwayCompatibleShow = () => nextTick(show);
+    const nextTick = document.visibilityState === 'visible' ? requestAnimationFrame : setTimeout
+    let toggleId = el._x_toggleId = (el._x_toggleId || 0) + 1
+    let guardedShow = () => {
+        if (el._x_toggleId === toggleId) show()
+    }
+    let clickAwayCompatibleShow = () => nextTick(guardedShow)
 
     if (value) {
+        if (el._x_hidePromise) {
+            el._x_hidePromise.catch((e) => {
+                if (! e?.isFromCancelledTransition) throw e
+            })
+            delete el._x_hidePromise
+        }
+
         if (el._x_transition && (el._x_transition.enter || el._x_transition.leave)) {
             // This fixes a bug where if you are only transitioning OUT and you are also using @click.outside
             // the element when shown immediately starts transitioning out. There is a test in the manual
             // transition test file for this: /tests/cypress/manual-transition-test.html
-            (el._x_transition.enter && (Object.entries(el._x_transition.enter.during).length || Object.entries(el._x_transition.enter.start).length || Object.entries(el._x_transition.enter.end).length))
-                ? el._x_transition.in(show)
-                : clickAwayCompatibleShow()
+            if (el._x_transition.enter && (Object.entries(el._x_transition.enter.during).length || Object.entries(el._x_transition.enter.start).length || Object.entries(el._x_transition.enter.end).length)) {
+                el._x_transition.in(guardedShow)
+            } else {
+                if (el._x_transitioning) el._x_transitioning.cancel()
+                clickAwayCompatibleShow()
+            }
         } else {
             el._x_transition
-                ? el._x_transition.in(show)
+                ? el._x_transition.in(guardedShow)
                 : clickAwayCompatibleShow()
         }
 
         return
     }
 
+    if (el._x_hidePromise) {
+        el._x_hidePromise.catch((e) => {
+            if (! e?.isFromCancelledTransition) throw e
+        })
+    }
+
+    let guardedHide = () => {
+        if (el._x_toggleId === toggleId) hide()
+    }
+
     // Livewire depends on el._x_hidePromise.
-    el._x_hidePromise = el._x_transition
+    let hidePromise = el._x_hidePromise = el._x_transition
         ? new Promise((resolve, reject) => {
-            el._x_transition.out(() => {}, () => resolve(hide))
+            el._x_transition.out(() => {}, () => resolve(guardedHide))
 
             el._x_transitioning && el._x_transitioning.beforeCancel(() => reject({ isFromCancelledTransition: true }))
         })
-        : Promise.resolve(hide)
+        : Promise.resolve(guardedHide)
 
     queueMicrotask(() => {
         let closest = closestHide(el)
@@ -166,7 +190,7 @@ window.Element.prototype._x_toggleAndCascadeWithTransitions = function (el, valu
         if (closest) {
             if (! closest._x_hideChildren) closest._x_hideChildren = []
 
-            closest._x_hideChildren.push(el)
+            if (! closest._x_hideChildren.includes(el)) closest._x_hideChildren.push(el)
         } else {
             nextTick(() => {
                 let hideAfterChildren = el => {
@@ -181,9 +205,18 @@ window.Element.prototype._x_toggleAndCascadeWithTransitions = function (el, valu
                     return carry
                 }
 
-                hideAfterChildren(el).catch((e) => {
-                    if (! e.isFromCancelledTransition) throw e
-                })
+                if (el._x_hidePromise === hidePromise) {
+                    hideAfterChildren(el).catch((e) => {
+                        if (! e?.isFromCancelledTransition) throw e
+                    })
+                } else if (! el._x_hidePromise && el._x_hideChildren) {
+                    let children = el._x_hideChildren
+                    delete el._x_hideChildren
+
+                    Promise.all(children.map(hideAfterChildren)).catch((e) => {
+                        if (! e?.isFromCancelledTransition) throw e
+                    })
+                }
             })
         }
     })

@@ -60,3 +60,33 @@ test('element cleanup dequeues the exact pending effect runner',
         })
     }
 )
+
+test('directive cleanup dequeues its pending effect runner',
+    [html`
+        <div id="target"></div>
+    `,
+    `
+        window.reactivityTestState = Alpine.reactive({ count: 0 })
+        window.reactivityTestRuns = 0
+    `],
+    ({ get }, reload, window) => {
+        get('#target').then(([el]) => {
+            let cleanup = window.Alpine.bind(el, {
+                'x-effect'() {
+                    window.reactivityTestState.count
+                    window.reactivityTestRuns++
+                },
+            })
+
+            expect(window.reactivityTestRuns).to.equal(1)
+
+            // Queue the effect, then clean the directive up before the queue flushes...
+            window.reactivityTestState.count++
+            cleanup()
+
+            return new Cypress.Promise(resolve => window.Alpine.nextTick(resolve))
+        }).then(() => {
+            expect(window.reactivityTestRuns).to.equal(1)
+        })
+    }
+)

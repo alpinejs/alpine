@@ -57,6 +57,10 @@ export function elementBoundEffect(el) {
 
             el._x_effects.delete(effectReference)
 
+            // A stopped effect still runs its callback if it's already queued, so
+            // directive-level cleanup has to dequeue it like cleanupElement() does.
+            dequeueJob(effectReference)
+
             release(effectReference)
         }
 

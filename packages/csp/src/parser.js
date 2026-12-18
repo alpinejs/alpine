@@ -56,7 +56,7 @@ class Tokenizer {
 
             const char = this.input[this.position];
 
-            if (this.isDigit(char)) {
+            if (this.isDigit(char) || (char === '.' && this.isDigit(this.peek()))) {
                 this.readNumber();
             } else if (this.isAlpha(char) || char === '_' || char === '$') {
                 this.readIdentifierOrKeyword();
@@ -103,22 +103,27 @@ class Tokenizer {
 
     readNumber() {
         const start = this.position;
-        let hasDecimal = false;
 
-        while (this.position < this.input.length) {
-            const char = this.input[this.position];
-            if (this.isDigit(char)) {
-                this.position++;
-            } else if (char === '.' && !hasDecimal) {
-                hasDecimal = true;
-                this.position++;
-            } else {
-                break;
-            }
+        // Match the numeric literal forms plain JavaScript accepts: decimal
+        // (including a leading or trailing dot), exponent, hex, binary and
+        // octal, with single underscores between digits as separators.
+        const pattern = /^(?:0[xX][0-9a-fA-F](?:_?[0-9a-fA-F])*|0[bB][01](?:_?[01])*|0[oO][0-7](?:_?[0-7])*|(?:\d(?:_?\d)*\.(?:\d(?:_?\d)*)?|\.\d(?:_?\d)*|\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?)/;
+        const match = pattern.exec(this.input.slice(start));
+
+        if (! match) {
+            throw new Error(`Invalid number at position ${start}`);
         }
 
-        const value = this.input.slice(start, this.position);
-        this.tokens.push(new Token('NUMBER', parseFloat(value), start, this.position));
+        this.position += match[0].length;
+
+        // A letter, digit, underscore or dollar sign hard against the literal
+        // means it was malformed (1e, 0b2, 1__000) rather than a separate token.
+        if (/[0-9a-zA-Z_$]/.test(this.input[this.position] || '')) {
+            throw new Error(`Invalid number at position ${start}`);
+        }
+
+        const value = match[0].replaceAll('_', '');
+        this.tokens.push(new Token('NUMBER', Number(value), start, this.position));
     }
 
     readIdentifierOrKeyword() {

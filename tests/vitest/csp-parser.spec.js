@@ -11,6 +11,25 @@ describe('CSP Parser', () => {
             expect(generateRuntimeFunction('0')()).toBe(0);
         });
 
+        it('should parse exponent, radix, leading-dot and separated numbers', () => {
+            expect(generateRuntimeFunction('1e3')()).toBe(1000);
+            expect(generateRuntimeFunction('2.5e-2')()).toBe(0.025);
+            expect(generateRuntimeFunction('1E+2')()).toBe(100);
+            expect(generateRuntimeFunction('.5')()).toBe(0.5);
+            expect(generateRuntimeFunction('0xff')()).toBe(255);
+            expect(generateRuntimeFunction('0b101')()).toBe(5);
+            expect(generateRuntimeFunction('0o17')()).toBe(15);
+            expect(generateRuntimeFunction('1_000')()).toBe(1000);
+            expect(generateRuntimeFunction('count + 1e3')({ scope: { count: 1 } })).toBe(1001);
+        });
+
+        it('should throw on malformed numbers', () => {
+            expect(() => generateRuntimeFunction('1e')()).toThrow();
+            expect(() => generateRuntimeFunction('0x')()).toThrow();
+            expect(() => generateRuntimeFunction('0b2')()).toThrow();
+            expect(() => generateRuntimeFunction('1__000')()).toThrow();
+        });
+
         it('should parse strings', () => {
             expect(generateRuntimeFunction('"hello"')()).toBe('hello');
             expect(generateRuntimeFunction("'world'")()).toBe('world');

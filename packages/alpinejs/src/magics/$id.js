@@ -3,7 +3,8 @@ import { closestIdRoot, findAndIncrementId } from '../ids'
 import { interceptClone } from '../clone'
 
 magic('id', (el, { cleanup }) => (name, key = null) => {
-    let cacheKey = `${name}${key ? `-${key}` : ''}`
+    let hasKey = key === 0 || Boolean(key)
+    let cacheKey = `${name}${hasKey ? `-${key}` : ''}`
 
     return cacheIdByNameOnElement(el, cacheKey, cleanup, () => {
         let root = closestIdRoot(el, name)
@@ -12,7 +13,7 @@ magic('id', (el, { cleanup }) => (name, key = null) => {
             ? root._x_ids[name]
             : findAndIncrementId(name)
 
-        return key
+        return hasKey
             ? `${name}-${id}-${key}`
             : `${name}-${id}`
     })

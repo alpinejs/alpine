@@ -62,6 +62,24 @@ test('$id works with keys and nested data scopes',
     }
 )
 
+test('$id keeps a numeric zero key distinct from the unkeyed id',
+    html`
+        <div x-data x-id="['option']">
+            <div role="listbox" :id="$id('option')" :aria-activedescendant="$id('option', 0)">
+                <template x-for="item in [0, 1]" :key="item">
+                    <div role="option" :id="$id('option', item)" x-text="item"></div>
+                </template>
+            </div>
+        </div>
+    `,
+    ({ get }) => {
+        get('[role="listbox"]').should(haveAttribute('id', 'option-1'))
+        get('[role="listbox"]').should(haveAttribute('aria-activedescendant', 'option-1-0'))
+        get('[role="option"]').eq(0).should(haveAttribute('id', 'option-1-0'))
+        get('[role="option"]').eq(1).should(haveAttribute('id', 'option-1-1'))
+    }
+)
+
 test('$id scopes are grouped by name',
     html`
         <div x-data x-id="['foo']">

@@ -109,6 +109,8 @@ export default function (Alpine) {
             }
 
             let undoInert = () => {}
+            let activateTimeout
+            let activationVersion = 0
 
             if (modifiers.includes('noautofocus')) {
                 options.initialFocus = false
@@ -120,7 +122,9 @@ export default function (Alpine) {
 
             if (modifiers.includes('inert')) {
                 options.onPostActivate = () => {
+                    let version = activationVersion
                     Alpine.nextTick(() => {
+                        if (version !== activationVersion) return
                         undoInert = setInert(el);
                     });
                 }
@@ -131,6 +135,8 @@ export default function (Alpine) {
             let undoDisableScrolling = () => {}
 
             const releaseFocus = () => {
+                activationVersion++
+                clearTimeout(activateTimeout)
                 undoInert()
                 undoInert = () => {}
 
@@ -150,7 +156,7 @@ export default function (Alpine) {
                     if (modifiers.includes('noscroll')) undoDisableScrolling = disableScrolling()
 
                     // Activate the trap after a generous tick. (Needed to play nice with transitions...)
-                    setTimeout(() => {
+                    activateTimeout = setTimeout(() => {
                         trap.activate()
                     }, 15)
                 }

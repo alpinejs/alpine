@@ -738,6 +738,21 @@ test('x-model initializes multiple select values rendered with x-for', html`
     get('option[value="Yellow"]').should('be.selected')
 })
 
+test('x-model preserves an explicitly empty value in a multiple select', html`
+    <div x-data="{ selected: [] }">
+        <select x-model="selected" multiple>
+            <option value="">Unassigned</option>
+            <option>Implicit option value</option>
+            <option value="0">Zero</option>
+        </select>
+        <output x-text="JSON.stringify(selected)"></output>
+    </div>
+`, ({ get }) => {
+    get('select').select(['', 'Implicit option value', '0'])
+    get('output').should(haveText('["","Implicit option value","0"]'))
+    get('option[value=""]').should('be.selected')
+})
+
 test('x-model does not fire change handlers when x-for options initialize', html`
     <div x-data="{ color: 'Orange', changes: 0 }">
         <select x-model="color" @change="changes++">

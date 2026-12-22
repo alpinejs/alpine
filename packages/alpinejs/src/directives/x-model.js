@@ -242,7 +242,7 @@ function getInputValue(el, modifiers, event, currentValue) {
             }
 
             return Array.from(event.target.selectedOptions).map(option => {
-                return option.value || option.text
+                return option.value
             })
         } else {
             let newValue

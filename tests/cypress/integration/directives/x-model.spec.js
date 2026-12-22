@@ -748,7 +748,7 @@ test('x-model preserves an explicitly empty value in a multiple select', html`
         <output x-text="JSON.stringify(selected)"></output>
     </div>
 `, ({ get }) => {
-    get('select').select(['Unassigned', 'Implicit option value', '0'])
+    get('select').select(['', 'Implicit option value', '0'])
     get('output').should(haveText('["","Implicit option value","0"]'))
     get('option[value=""]').should('be.selected')
 })

@@ -12,8 +12,7 @@ export default function on (el, event, modifiers, callback) {
     // handler more flexibly in a "middleware" style.
     let wrapHandler = (callback, wrapper) => (e) => wrapper(callback, e)
 
-    if (modifiers.includes("dot")) event = dotSyntax(event)
-    if (modifiers.includes('camel')) event = camelCase(event)
+    event = resolveEventName(event, modifiers)
     if (modifiers.includes('capture')) options.capture = true
     if (modifiers.includes('window')) listenerTarget = window
     if (modifiers.includes('document')) listenerTarget = document
@@ -103,6 +102,13 @@ export function addDebounceOrThrottle(modifiers, handler) {
         handler = throttle(handler, wait)
     }
     return handler
+}
+
+export function resolveEventName(event, modifiers) {
+    if (modifiers.includes("dot")) event = dotSyntax(event)
+    if (modifiers.includes('camel')) event = camelCase(event)
+
+    return event
 }
 
 function dotSyntax(subject) {

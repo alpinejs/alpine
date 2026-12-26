@@ -103,6 +103,30 @@ test('teleported targets forward events to teleport source if listeners are atta
     },
 )
 
+test('teleported targets forward events renamed by the camel and dot modifiers',
+    [html`
+        <div x-data="{ camel: 0, dot: 0 }">
+            <template x-teleport="#b" @my-event.camel="camel++" @other-event.dot="dot++">
+                <div>
+                    <button id="camel" @click="$dispatch('myEvent')">Camel</button>
+                    <button id="dot" @click="$dispatch('other.event')">Dot</button>
+                </div>
+            </template>
+
+            <span id="camel-count" x-text="camel"></span>
+            <span id="dot-count" x-text="dot"></span>
+        </div>
+
+        <div id="b"></div>
+    `],
+    ({ get }) => {
+        get('#camel').click()
+        get('#camel-count').should(haveText('1'))
+        get('#dot').click()
+        get('#dot-count').should(haveText('1'))
+    },
+)
+
 test('removing teleport source removes teleported target',
     [html`
         <div x-data="{ count: 1 }" id="a">

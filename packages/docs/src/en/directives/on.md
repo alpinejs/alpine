@@ -343,7 +343,7 @@ If you are listening for touch events, it's important to add `.passive` to your 
 <div @touchstart.passive="...">...</div>
 ```
 
-[→ Read more about passive listeners](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#improving_scrolling_performance_with_passive_listeners)
+[→ Read more about passive listeners](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#improving_scroll_performance_using_passive_listeners)
 
 <a name="passive-false"></a>
 ### .passive.false

@@ -2,8 +2,10 @@
 let flushPending = false
 let flushing = false
 let queue = []
+let queuedJobs
 let lastFlushedIndex = -1
 let queueNeedsSort = false
+let queueWasSpliced = false
 let transactionActive = false
 
 export function scheduler (callback) { queueJob(callback) }
@@ -18,8 +20,14 @@ export function commitTransaction() {
 }
 
 function queueJob(job) {
-    if (! queue.includes(job)) {
+    // Avoid building a Set for small queues. Keep already-run jobs in it until the flush ends.
+    if (! queuedJobs && queue.length >= 128) queuedJobs = new Set(queue)
+
+    let alreadyQueued = queuedJobs?.has(job) ?? queue.includes(job)
+
+    if (! alreadyQueued) {
         queue.push(job)
+        queuedJobs?.add(job)
 
         if (job._x_schedulerPriority !== undefined) queueNeedsSort = true
     }
@@ -30,7 +38,14 @@ function queueJob(job) {
 export function dequeueJob(job) {
     let index = queue.indexOf(job)
 
-    if (index !== -1 && index > lastFlushedIndex) queue.splice(index, 1)
+    if (index !== -1 && index > lastFlushedIndex) {
+        // A job requeued during sorting can also be present in the restored snapshot.
+        if (queuedJobs?.size === queue.length) queuedJobs.delete(job)
+        else queuedJobs = undefined
+
+        queue.splice(index, 1)
+        queueWasSpliced = true
+    }
 }
 
 function queueFlush() {
@@ -55,6 +70,7 @@ export function flushJobs() {
     }
 
     queue.length = 0
+    queuedJobs = undefined
     lastFlushedIndex = -1
     queueNeedsSort = false
 
@@ -62,12 +78,17 @@ export function flushJobs() {
 }
 
 function sortPendingJobs(start) {
+    queueWasSpliced = false
+
     let depths = new Map
     let sorted = queue.slice(start).sort((a, b) => compareJobs(a, b, depths))
 
     for (let i = 0; i < sorted.length; i++) {
         queue[start + i] = sorted[i]
     }
+
+    // If a depth getter dequeued a job, restoring the snapshot can overwrite new jobs.
+    if (queueWasSpliced) queuedJobs = undefined
 
     queueNeedsSort = false
 }

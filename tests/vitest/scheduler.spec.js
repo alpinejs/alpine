@@ -162,6 +162,71 @@ describe('scheduler priorities', () => {
         expect(runs).toEqual(['kept'])
     })
 
+    it('deduplicates large queues for one flush, including jobs that already ran', async () => {
+        let runs = []
+        let jobs = Array.from({ length: 500 }, (_, i) => () => runs.push(i))
+
+        jobs.forEach(scheduler)
+        jobs.forEach(scheduler)
+        scheduler(() => {
+            dequeueJob(jobs[0])
+            scheduler(jobs[0])
+        })
+        await Promise.resolve()
+
+        expect(runs).toEqual(jobs.map((_, i) => i))
+
+        runs.length = 0
+        scheduler(jobs[0])
+        await Promise.resolve()
+
+        expect(runs).toEqual([0])
+    })
+
+    it('can move a dequeued job to the end of a large queue during a flush', () => {
+        let runs = []
+        let job = () => runs.push('requeued')
+
+        scheduler(() => {
+            dequeueJob(job)
+            scheduler(job)
+            scheduler(job)
+        })
+        scheduler(job)
+        for (let i = 0; i < 500; i++) scheduler(() => {})
+        scheduler(() => runs.push('kept'))
+        flushJobs()
+
+        expect(runs).toEqual(['kept', 'requeued'])
+    })
+
+    it('deduplicates against the queue restored after a reentrant structural sort', () => {
+        let runs = []
+        let watcher = () => runs.push('watcher')
+        let effect = () => runs.push('effect')
+        let el = {
+            get parentElement() {
+                dequeueJob(watcher)
+                scheduler(effect)
+                scheduler(watcher)
+
+                return null
+            }
+        }
+
+        scheduler(structural(() => {
+            scheduler(effect)
+            dequeueJob(watcher)
+            scheduler(watcher)
+        }, 0, el))
+        scheduler(structural(() => {}))
+        scheduler(watcher)
+        for (let i = 0; i < 128; i++) scheduler(() => {})
+        flushJobs()
+
+        expect(runs).toEqual(['watcher', 'effect'])
+    })
+
     it('preserves structural depth order and ordinary FIFO order across randomized queues', () => {
         let randomFor = seed => () => {
             seed |= 0

@@ -1,5 +1,6 @@
 {
     "name": "@alpinejs/history",
+    "private": true,
     "version": "3.0.0-alpha.0",
     "description": "Sync Alpine data with the browser's query string",
     "homepage": "https://alpinejs.dev/",

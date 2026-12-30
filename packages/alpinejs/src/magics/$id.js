@@ -4,7 +4,7 @@ import { interceptClone } from '../clone'
 
 magic('id', (el, { cleanup }) => (name, key = null) => {
     let hasKey = key === 0 || Boolean(key)
-    let cacheKey = `${name}${hasKey ? `-${key}` : ''}`
+    let cacheKey = JSON.stringify([String(name), hasKey ? String(key) : null])
 
     return cacheIdByNameOnElement(el, cacheKey, cleanup, () => {
         let root = closestIdRoot(el, name)

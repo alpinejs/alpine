@@ -80,6 +80,21 @@ test('$id keeps a numeric zero key distinct from the unkeyed id',
     }
 )
 
+test('$id keeps a key distinct from a name that ends with it',
+    html`
+        <div x-data x-id="['option', 'option-0']">
+            <h1 :id="$id('option-0')" :aria-labelledby="$id('option', 0)"></h1>
+            <h2 :id="$id('option', 0)" :aria-labelledby="$id('option-0')"></h2>
+        </div>
+    `,
+    ({ get }) => {
+        get('h1').should(haveAttribute('id', 'option-0-1'))
+        get('h1').should(haveAttribute('aria-labelledby', 'option-1-0'))
+        get('h2').should(haveAttribute('id', 'option-1-0'))
+        get('h2').should(haveAttribute('aria-labelledby', 'option-0-1'))
+    }
+)
+
 test('$id scopes are grouped by name',
     html`
         <div x-data x-id="['foo']">

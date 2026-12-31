@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect } from 'vitest';
-import { generateRuntimeFunction } from '../../packages/csp/src/parser.js';
+import { describe, it, expect, vi } from 'vitest';
+import { generateRuntimeFunction, Tokenizer } from '../../packages/csp/src/parser.js';
 
 describe('CSP Parser', () => {
     describe('Literals', () => {
@@ -784,6 +784,31 @@ describe('CSP Parser', () => {
             expect(generateRuntimeFunction('42')()).toBe(42);
             expect(generateRuntimeFunction('2 + 3')()).toBe(5);
             expect(generateRuntimeFunction('true ? "yes" : "no"')()).toBe('yes');
+        });
+    });
+
+    describe('Memoization', () => {
+        it('should parse the same expression only once', () => {
+            const tokenize = vi.spyOn(Tokenizer.prototype, 'tokenize');
+
+            expect(generateRuntimeFunction('memo + 1')({ scope: { memo: 1 } })).toBe(2);
+            expect(generateRuntimeFunction('memo + 1')({ scope: { memo: 2 } })).toBe(3);
+            expect(tokenize).toHaveBeenCalledTimes(1);
+
+            tokenize.mockRestore();
+        });
+
+        it('should return new objects and arrays on every run', () => {
+            const first = generateRuntimeFunction('{ items: [] }')();
+            const second = generateRuntimeFunction('{ items: [] }')();
+
+            expect(first).not.toBe(second);
+            expect(first.items).not.toBe(second.items);
+        });
+
+        it('should throw for an invalid expression every time', () => {
+            expect(() => generateRuntimeFunction('1 +')).toThrow('CSP Parser Error');
+            expect(() => generateRuntimeFunction('1 +')).toThrow('CSP Parser Error');
         });
     });
 });

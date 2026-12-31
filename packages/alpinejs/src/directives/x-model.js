@@ -174,7 +174,7 @@ directive('model', (el, { modifiers, expression }, { effect, cleanup }) => {
                     el.checked = el.value == value
                 }
             } else {
-                bind(el, 'value', value)
+                bind(el, 'value', value, modifiers)
             }
         })
     }

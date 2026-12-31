@@ -77,3 +77,22 @@ test('when referencing refs from parent scope, the closest ref is used',
         get('span').should(haveText('baz'))
     }
 )
+
+test('a ref shared by two x-if branches always points to the rendered one',
+    html`
+        <div x-data="{ editing: false, tag: '' }">
+            <template x-if="editing"><input x-ref="field"></template>
+            <template x-if="! editing"><span x-ref="field">bob</span></template>
+
+            <button x-on:click="editing = ! editing; $nextTick(() => tag = $refs.field.tagName)"></button>
+
+            <h1 x-text="tag"></h1>
+        </div>
+    `,
+    ({ get }) => {
+        get('button').click()
+        get('h1').should(haveText('INPUT'))
+        get('button').click()
+        get('h1').should(haveText('SPAN'))
+    }
+)

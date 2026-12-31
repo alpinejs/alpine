@@ -12,7 +12,10 @@ handler.inline = (el, { expression }, { cleanup }) => {
 
     root._x_refs[expression] = el
 
-    cleanup(() => delete root._x_refs[expression])
+    cleanup(() => {
+        // Another element may have taken over this name in the meantime...
+        if (root._x_refs[expression] === el) delete root._x_refs[expression]
+    })
 }
 
 directive('ref', handler)

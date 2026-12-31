@@ -1016,7 +1016,11 @@ class Evaluator {
     }
 }
 
+let runtimeFunctionMemo = new Map()
+
 export function generateRuntimeFunction(expression) {
+    if (runtimeFunctionMemo.has(expression)) return runtimeFunctionMemo.get(expression)
+
     try {
         const tokenizer = new Tokenizer(expression);
         const tokens = tokenizer.tokenize();
@@ -1024,11 +1028,15 @@ export function generateRuntimeFunction(expression) {
         const ast = parser.parse();
         const evaluator = new Evaluator();
 
-        return function(options = {}) {
+        const runtimeFunction = function(options = {}) {
             const { scope = {}, context = null, forceBindingRootScopeToFunctions = false } = options;
             // Use the scope directly - mutations are expected for assignments
             return evaluator.evaluate({ node: ast, scope, context, forceBindingRootScopeToFunctions });
         };
+
+        runtimeFunctionMemo.set(expression, runtimeFunction);
+
+        return runtimeFunction;
     } catch (error) {
         throw new Error(`CSP Parser Error: ${error.message}`);
     }

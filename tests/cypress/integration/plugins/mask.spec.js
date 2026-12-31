@@ -343,3 +343,36 @@ test('x-mask does not resurrect x-model value when model is cleared',
         get('#output').should(haveText('GONE'))
     }
 )
+
+test('x-mask with x-model keeps the cursor in place after deleting',
+    [html`
+        <div x-data="{ value: '6045550123' }">
+            <input x-mask="999-999-9999" x-model="value" id="1">
+            <input id="2" x-model="value">
+        </div>
+    `],
+    ({ get }) => {
+        get('#1').should(haveValue('604-555-0123'))
+        get('#1').type('{moveToStart}{rightArrow}{rightArrow}{rightArrow}{rightArrow}{rightArrow}{backspace}')
+        get('#1').should(haveValue('604-55-0123'))
+        get('#1').should($input => expect($input[0].selectionStart).to.equal(4))
+        get('#1').type('7').should(haveValue('604-755-0123'))
+        get('#1').should($input => expect($input[0].selectionStart).to.equal(5))
+        get('#2').should(haveValue('604-755-0123'))
+    },
+)
+
+test('x-mask with x-model stays in sync when blurred after deleting',
+    [html`
+        <div x-data="{ value: '6045550123' }">
+            <input x-mask="999-999-9999" x-model="value" id="1">
+            <input id="2" x-model="value">
+        </div>
+    `],
+    ({ get }) => {
+        get('#1').should(haveValue('604-555-0123'))
+        get('#1').type('{moveToStart}{rightArrow}{rightArrow}{rightArrow}{rightArrow}{rightArrow}{backspace}')
+        get('#1').blur().should(haveValue('604-550-123'))
+        get('#2').should(haveValue('604-550-123'))
+    },
+)

@@ -62,6 +62,11 @@ export default function (Alpine) {
                     }
 
                     value = String(value)
+
+                    // If the model is only echoing what was just typed, leave the input
+                    // alone as formatting it now would move the cursor to the end...
+                    if (value === el.value && value === lastInputValue) return
+
                     let template = templateFn(value)
                     if (template && template !== 'false') {
                         value = formatInput(template, value)
@@ -97,7 +102,14 @@ export default function (Alpine) {
 
         // Don't "restoreCursorPosition" on "blur", because Safari
         // will re-focus the input and cause a focus trap.
-        el.addEventListener('blur', () => processInputValue(el, false), { signal: controller.signal })
+        el.addEventListener('blur', () => {
+            let valueBeforeBlur = el.value
+
+            processInputValue(el, false)
+
+            // Formatting may have been skipped while deleting, so keep x-model in sync...
+            if (el.value !== valueBeforeBlur) el._x_model?.set(el.value)
+        }, { signal: controller.signal })
 
         function processInputValue (el, shouldRestoreCursor = true) {
             let input = el.value

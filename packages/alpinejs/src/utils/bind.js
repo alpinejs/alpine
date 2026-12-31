@@ -13,7 +13,7 @@ export default function bind(el, name, value, modifiers = []) {
 
     switch (name) {
         case 'value':
-            bindInputValue(el, value)
+            bindInputValue(el, value, modifiers)
             break;
 
         case 'style':
@@ -38,7 +38,7 @@ export default function bind(el, name, value, modifiers = []) {
     }
 }
 
-function bindInputValue(el, value) {
+function bindInputValue(el, value, modifiers) {
     if (isRadio(el)) {
         // Set radio value from x-bind:value, if no "value" attribute exists.
         // If there are any initial state values, radio will have a correct
@@ -73,8 +73,20 @@ function bindInputValue(el, value) {
         // would never see those nested updates.
         if (el.value === value && (typeof value !== 'object' || value === null)) return
 
+        // Writing 12 back into "12.0", or null into a lone "-", would break
+        // the "12.05" or "-5" that is still being typed.
+        if (modifiers.includes('number') && isSameNumber(el.value, value)) return
+
         el.value = value === undefined ? '' : value
     }
+}
+
+function isSameNumber(text, value) {
+    // Number inputs report incomplete text like "-" as an empty string.
+    if (text === '') return value === null
+
+    // A leading zero ("05") should still be cleaned up.
+    return ! isNaN(text) && ! /^-?0\d/.test(text) && parseFloat(text) === value
 }
 
 function bindClasses(el, value) {

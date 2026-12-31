@@ -56,6 +56,39 @@ test('x-model casts value to number if number modifier is present',
     }
 )
 
+test('x-model with number modifier keeps a decimal intact while it is being edited',
+    html`
+    <div x-data="{ foo: 5.5, bar: 12.05 }">
+        <input type="text" x-model.number="foo"></input>
+        <input type="number" step="0.01" x-model.number="bar"></input>
+    </div>
+    `,
+    ({ get }) => {
+        get('input:nth-of-type(1)').type('{backspace}7')
+        get('input:nth-of-type(1)').should(haveValue('5.7'))
+        get('div').should(haveData('foo', 5.7))
+        get('input:nth-of-type(2)').type('{backspace}7')
+        get('input:nth-of-type(2)').should(haveValue('12.07'))
+        get('div').should(haveData('bar', 12.07))
+    }
+)
+
+test('x-model with number modifier still cleans up text that is not just the number',
+    html`
+    <div x-data="{ foo: 0, bar: null }">
+        <input type="number" x-model.number="foo"></input>
+        <input type="text" x-model.number.lazy="bar"></input>
+    </div>
+    `,
+    ({ get }) => {
+        get('input:nth-of-type(1)').type('5')
+        get('input:nth-of-type(1)').should(haveValue('5'))
+        get('input:nth-of-type(2)').type('12abc').blur()
+        get('input:nth-of-type(2)').should(haveValue('12'))
+        get('div').should(haveData('bar', 12))
+    }
+)
+
 test('x-model with number modifier returns: null if empty, original value if casting fails, numeric value if casting passes',
     html`
     <div x-data="{ foo: 0, bar: '' }">

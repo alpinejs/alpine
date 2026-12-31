@@ -195,6 +195,27 @@ describe('evaluateRaw([String])', () => {
         expect(await result).toBe(42)
     });
 
+    it('calls a method even when its name includes await', async () => {
+        let element = { parentNode: null, _x_dataStack: [] }
+        let scope = {
+            count: 1,
+            awaitIncrement(amount) { return this.count += amount },
+        }
+
+        expect(await evaluateRaw(element, 'awaitIncrement', { scope, params: [2] })).toBe(3)
+        expect(scope.count).toBe(3)
+    });
+
+    it('keeps async function results when auto-evaluation is disabled', async () => {
+        let element = { parentNode: null, _x_dataStack: [] }
+        let action = () => 42
+        let result = Alpine.dontAutoEvaluateFunctions(() =>
+            evaluateRaw(element, 'await Promise.resolve(action)', { scope: { action } })
+        )
+
+        expect(await result).toBe(action)
+    });
+
     it('promise is returned directly', async () => {
         let element = { parentNode: null, _x_dataStack: [] }
 

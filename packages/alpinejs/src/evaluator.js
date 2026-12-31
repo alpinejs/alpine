@@ -197,9 +197,14 @@ export function normalRawEvaluator(el, expression, extras = {}) {
             `with (scope) { let __result = ${rightSideSafeExpression}; return __result }`
         )
 
+        // Read the setting before the promise settles, since the caller may
+        // have disabled auto-evaluation only for this call.
+        let autoEvaluate = shouldAutoEvaluateFunctions
         let result = func.call(extras.context, scope)
 
-        return result
+        if (! autoEvaluate) return result
+
+        return result.then(value => typeof value === 'function' ? value.apply(scope, params) : value)
     } else {
         // Some expressions that are useful in Alpine are not valid as the right side of an expression.
         // Here we'll detect if the expression isn't valid for an assignment and wrap it in a self-
